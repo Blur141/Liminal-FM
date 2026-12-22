@@ -15,25 +15,25 @@ export class Solids {
   round(x: number, z: number, r: number) { this.rounds.push({ x, z, r }); }
 
   /** Push a point out of whatever it is inside; sliding along walls falls out of this. */
-  resolve(p: { x: number; z: number }) {
+  resolve(p: { x: number; z: number }, body = BODY) {
     for (let pass = 0; pass < 2; pass++) {
       for (const b of this.rects) {
         const nx = Math.max(b.x0, Math.min(p.x, b.x1)), nz = Math.max(b.z0, Math.min(p.z, b.z1));
         const dx = p.x - nx, dz = p.z - nz, d2 = dx * dx + dz * dz;
-        if (d2 >= BODY * BODY) continue;
-        if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = nx + (dx / d) * BODY; p.z = nz + (dz / d) * BODY; }
+        if (d2 >= body * body) continue;
+        if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = nx + (dx / d) * body; p.z = nz + (dz / d) * body; }
         else {
           const l = p.x - b.x0, r = b.x1 - p.x, t = p.z - b.z0, u = b.z1 - p.z, m = Math.min(l, r, t, u);
-          if (m === l) p.x = b.x0 - BODY; else if (m === r) p.x = b.x1 + BODY; else if (m === t) p.z = b.z0 - BODY; else p.z = b.z1 + BODY;
+          if (m === l) p.x = b.x0 - body; else if (m === r) p.x = b.x1 + body; else if (m === t) p.z = b.z0 - body; else p.z = b.z1 + body;
         }
       }
       for (const c of this.rounds) {
-        const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), R = c.r + BODY;
+        const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), R = c.r + body;
         if (d < R) { const k = d > 1e-4 ? R / d : 0; p.x = c.x + (k ? dx * k : R); p.z = c.z + dz * k; }
       }
     }
-    p.x = Math.max(-WORLD.x + 0.7, Math.min(WORLD.x - 0.7, p.x));
-    p.z = Math.max(-WORLD.z + 0.7, Math.min(WORLD.z - 0.7, p.z));
+    p.x = Math.max(-WORLD.x + body + 0.28, Math.min(WORLD.x - body - 0.28, p.x));
+    p.z = Math.max(-WORLD.z + body + 0.28, Math.min(WORLD.z - body - 0.28, p.z));
   }
   blocked(x: number, z: number, pad = BODY): boolean {
     if (Math.abs(x) > WORLD.x - 0.7 || Math.abs(z) > WORLD.z - 0.7) return true;

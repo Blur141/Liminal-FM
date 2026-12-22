@@ -3,6 +3,7 @@
 import { clean, VOICE_ID, type ClientMsg, type Move, type Note, type PlayerState, type ServerMsg } from '../../shared/protocol.ts';
 import { COATS, EMOTES, HEADS, WORLD, type Look } from '../../shared/world.ts';
 import { STATIONS } from '../../shared/stations.ts';
+import { Garage } from '../../shared/cars.ts';
 import { REACH, Referee, type Action } from '../../shared/play.ts';
 
 export type Status = 'connecting' | 'online' | 'offline' | 'full' | 'solo';
@@ -62,7 +63,7 @@ export class ServerNet implements Net {
   private hear(m: ServerMsg) {
     const { on } = this;
     switch (m.t) {
-      case 'hi': this.id = m.id; this.last = ''; on.roster(m.players); on.status('online', m.room); on.voiceOffered(m.voice); if (m.ball) on.act('', m.ball); this.prefs(this.wants); if (this.micOn) this.send({ t: 'mic', on: true }); break;
+      case 'hi': this.id = m.id; this.last = ''; on.roster(m.players); on.status('online', m.room); on.voiceOffered(m.voice); if (m.ball) on.act('', m.ball); if (m.cars) on.act('', { k: 'cars', list: m.cars }); this.prefs(this.wants); if (this.micOn) this.send({ t: 'mic', on: true }); break;
       case 'full': this.shut = true; on.status('full', this.room); break;
       case 'pong': { const rtt = Date.now() - m.c; if (rtt < 2000) clock.offset = Math.round(m.now + rtt / 2 - Date.now()); break; }
       case 'in': on.join(m.p); break;
@@ -96,9 +97,10 @@ export class ServerNet implements Net {
 export class SoloNet implements Net {
   id = 'me'; kind = 'solo' as const; private notes: Note[] = [];
   constructor(private me: Me, private on: NetEvents) { queueMicrotask(() => on.status('solo', '')); }
-  move(me: Me) { this.me = me; } look(me: Me) { this.me = me; }
+  private garage = new Garage();
+  move(me: Me) { this.me = me; this.garage.move('me', me.x, me.z, me.r); } look(me: Me) { this.me = me; }
   say(m: string) { this.on.say('me', m); } emote() {}
-  act(a: Action) { if (a.k === 'animal') this.on.act('me', a); } mic() {} speak() {} prefs() {}
+  act(a: Action) { if (a.k === 'animal') this.on.act('me', a); else if (a.k === 'car') { const c = this.garage.ask('me', a.do, a.i, this.me.x, this.me.z, Date.now()); if (c) this.on.act('me', { k: 'cars', list: [c] }); } } mic() {} speak() {} prefs() {}
   askNotes(s: string) { this.on.notes(s, this.notes.filter((n) => n.s === s)); }
   async postNote(s: string, m: string) { const n = { id: String(Math.random()), s, m, name: this.me.name, c: this.me.look.c, ts: Date.now() }; this.notes.unshift(n); this.on.note(n); return null; }
 }
@@ -108,7 +110,7 @@ export class SoloNet implements Net {
 const n = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 function read(peer: any): PlayerState | null {
   const p = peer.presence; if (!p || typeof p.x !== 'number') return null;
-  return { id: String(peer.peer), name: clean(p.n, 18) || 'Listener', look: { h: Math.floor(n(p.h, 0, HEADS.length - 1)), c: Math.floor(n(p.c, 0, COATS.length - 1)) }, x: n(p.x, -WORLD.x, WORLD.x), z: n(p.z, -WORLD.z, WORLD.z), r: n(p.r, -7, 7), a: Math.floor(n(p.a, 0, 7)), s: Math.floor(n(p.s, -1, STATIONS.length - 1, -1)) };
+  return { id: String(peer.peer), name: clean(p.n, 18) || 'Listener', look: { h: Math.floor(n(p.h, 0, HEADS.length - 1)), c: Math.floor(n(p.c, 0, COATS.length - 1)) }, x: n(p.x, -WORLD.x, WORLD.x), z: n(p.z, -WORLD.z, WORLD.z), r: n(p.r, -7, 7), a: Math.floor(n(p.a, 0, 9)), s: Math.floor(n(p.s, -1, STATIONS.length - 1, -1)) };
 }
 export class RoomNet implements Net {
   id = 'me'; kind = 'room' as const; private lastSent = 0; private last = ''; private said = 0; private heard = new Map<string, [number, number]>(); private known = new Map<string, PlayerState>();
@@ -116,36 +118,39 @@ export class RoomNet implements Net {
     this.pushAll(); on.status('connecting', '');
     room.onConnection((ok: boolean) => on.status(ok ? 'online' : 'offline', ''), () => on.status('solo', ''));
     room.onPeers((ch: any) => {
-      for (const p of ch.left) if (this.known.delete(p.peer)) on.leave(p.peer);
+      for (const p of ch.left) if (this.known.delete(p.peer)) { const c = this.garage.leave(p.peer, Date.now()); on.leave(p.peer); if (c) on.act('', { k: 'cars', list: [c] }); }
       for (const p of [...ch.joined, ...ch.updated]) {
         if (p.sameTab) { this.id = String(p.peer); continue; } const s = read(p); if (!s) continue; const old = this.known.get(s.id); this.hearActs(s.id, p.presence.v, !old); this.known.set(s.id, s);
         const say = p.presence.y, emo = p.presence.e, sk = n(say?.k, 0, 1e15), ek = n(emo?.k, 0, 1e15), h = this.heard.get(s.id);
         if (!old) { on.join(s); this.heard.set(s.id, [sk, ek]); continue; }
         if (old.name !== s.name || old.look.h !== s.look.h || old.look.c !== s.look.c) on.look(s.id, s.name, s.look);
-        on.moves([[s.id, s.x, s.z, s.r, s.a, s.s]]);
+        this.garage.move(s.id, s.x, s.z, s.r); on.moves([[s.id, s.x, s.z, s.r, s.a, s.s]]);
         if (h && sk > h[0]) { const t = clean(say.m, 160); if (t) on.say(s.id, t); } if (h && ek > h[1] && (EMOTES as readonly string[]).includes(emo.e)) on.emote(s.id, emo.e);
         this.heard.set(s.id, [sk, ek]);
       }
     });
   }
   // No server in here to ask, so the one who swings decides, by the same rules.
-  private ref = new Referee(); private acts: { k: number; a: Action }[] = []; private seen = new Map<string, number>(); private actN = 0;
+  private ref = new Referee(); private acts: { k: number; a: Action }[] = []; private seen = new Map<string, number>(); private actN = 0; private garage = new Garage();
   act(a: Action) {
+    if (a.k === 'car') { const c = this.garage.ask(this.id, a.do, a.i, this.me.x, this.me.z, Date.now()); if (!c) return; a = { k: 'cars', list: [{ ...c, with: [...c.with] }] }; }
+    if (a.k === 'bump' && !this.ref.flatten(a.to, Date.now())) return;
     if (a.k === 'jump' && !this.ref.jump(this.id, a.n, Date.now())) return;
     if (a.k === 'punch') { if (!this.ref.swing(this.id, Date.now())) return; const q = a.to ? this.known.get(a.to) : null; const r = q && Math.hypot(q.x - this.me.x, q.z - this.me.z) < REACH + 1.3 ? this.ref.land(q.id, Date.now()) : 'miss'; a = { ...a, to: r === 'miss' ? null : a.to, ko: r === 'ko' }; }
-    this.actN = Math.max(this.actN + 1, Date.now()); this.acts = [...this.acts, { k: this.actN, a }].slice(-5); this.set({ v: this.acts }); if (a.k === 'animal' || a.k === 'five' || (a.k === 'punch' && a.to)) this.on.act(this.id, a);
+    this.actN = Math.max(this.actN + 1, Date.now()); this.acts = [...this.acts, { k: this.actN, a }].slice(-5); this.set({ v: this.acts }); if (a.k === 'animal' || a.k === 'five' || a.k === 'cars' || a.k === 'bump' || (a.k === 'punch' && a.to)) this.on.act(this.id, a);
   }
   private hearActs(id: string, list: unknown, quiet: boolean) {
     if (!Array.isArray(list)) return; const last = this.seen.get(id) ?? 0; let top = last;
     for (const e of list.slice(-5)) { const k = n(e?.k, 0, 1e15), a = e?.a; if (k <= last) continue; top = Math.max(top, k); if (quiet || !a) continue; const f = (v: unknown, m: number) => n(v, -m, m);
-      if (a.k === 'jump') { this.ref.jump(id, a.n === 2 ? 2 : 1, Date.now()); this.on.act(id, { k: 'jump', n: a.n === 2 ? 2 : 1 }); } else if (a.k === 'punch') this.on.act(id, { k: 'punch', to: typeof a.to === 'string' ? a.to : null, ko: !!a.ko, dx: f(a.dx, 1), dz: f(a.dz, 1) }); else if (a.k === 'five') this.on.act(id, { k: 'five', to: String(a.to) });
+      if (a.k === 'jump') { this.ref.jump(id, a.n === 2 ? 2 : 1, Date.now()); this.on.act(id, { k: 'jump', n: a.n === 2 ? 2 : 1 }); } else if (a.k === 'punch') this.on.act(id, { k: 'punch', to: typeof a.to === 'string' ? a.to : null, ko: !!a.ko, dx: f(a.dx, 1), dz: f(a.dz, 1) }); else if (a.k === 'five') this.on.act(id, { k: 'five', to: String(a.to) }); else if (a.k === 'honk') this.on.act(id, { k: 'honk' }); else if (a.k === 'bump') this.on.act(id, { k: 'bump', to: String(a.to), dx: f(a.dx, 1), dz: f(a.dz, 1) });
+      else if (a.k === 'cars' && Array.isArray(a.list)) { const list = []; for (const c of a.list.slice(0, 9)) { const mine = this.garage.cars[c?.i]; if (!mine) continue; Object.assign(mine, { x: f(c.x, 60), z: f(c.z, 45), r: f(c.r, 7), by: typeof c.by === 'string' ? c.by : null, with: Array.isArray(c.with) ? c.with.slice(0, 3).map(String) : [] }); list.push(mine); } this.on.act(id, { k: 'cars', list }); }
       else if (a.k === 'animal' && (a.who === 'cat' || a.who === 'dog')) this.on.act(id, { k: 'animal', who: a.who, how: a.how === 'kick' ? 'kick' : 'pet', x: f(a.x, 60), z: f(a.z, 45), dx: f(a.dx, 8), dz: f(a.dz, 8) }); else if (a.k === 'ball') this.on.act(id, { k: 'ball', x: f(a.x, 60), z: f(a.z, 45), vx: f(a.vx, 22), vz: f(a.vz, 22), up: n(a.up, 0, 9) }); }
     this.seen.set(id, top);
   }
   mic() {} speak() {} prefs() {}
   private set(p: Record<string, unknown>) { this.room.presence(p).catch(() => {}); }
   private pushAll() { const { name, look, x, z, r, a, s } = this.me; this.set({ n: name, h: look.h, c: look.c, x, z, r, a, s }); }
-  move(me: Me) { this.me = me; const now = performance.now(); if (now - this.lastSent < 75) return; const m = { x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), a: me.a, s: me.s }, raw = JSON.stringify(m); if (raw === this.last) return; this.last = raw; this.lastSent = now; this.set(m); }
+  move(me: Me) { this.me = me; this.garage.move(this.id, me.x, me.z, me.r); const now = performance.now(); if (now - this.lastSent < 75) return; const m = { x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), a: me.a, s: me.s }, raw = JSON.stringify(m); if (raw === this.last) return; this.last = raw; this.lastSent = now; this.set(m); }
   look(me: Me) { this.me = me; this.pushAll(); }
   say(m: string) { this.said = Math.max(this.said + 1, Date.now()); this.set({ y: { k: this.said, m } }); this.on.say(this.id, m); }
   emote(e: string) { this.set({ e: { k: Date.now(), e } }); }

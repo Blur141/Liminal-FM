@@ -11,7 +11,7 @@ export const EMOTES = ['wave', 'heart', 'note', 'laugh', 'wow', 'zzz'] as const;
 export type Emote = (typeof EMOTES)[number];
 
 /** What a body is doing. Sent as a number over the wire. */
-export const enum Act { Idle, Walk, Run, Sit, Dance1, Dance2, Dance3, Down }
+export const enum Act { Idle, Walk, Run, Sit, Dance1, Dance2, Dance3, Down, Drive, Ride }
 
 export interface Look { h: number; c: number }
 

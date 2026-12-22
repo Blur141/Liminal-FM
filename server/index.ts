@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { STATIONS } from '../shared/stations.ts';
 import { COATS, EMOTES, HEADS, RUN_SPEED, SPAWN, WORLD, type Look } from '../shared/world.ts';
+import { CAR_TOP, Garage } from '../shared/cars.ts';
 import { REACH, Referee, VOICE_FAR, type Action } from '../shared/play.ts';
 import { clean, cleanRoom, PUBLIC_ROOM, VOICE_FRAME, VOICE_ID, type ClientMsg, type Move, type Note, type PlayerState, type ServerMsg } from '../shared/protocol.ts';
 
@@ -97,7 +98,7 @@ class Person implements PlayerState {
   id = randomBytes(5).toString('hex');
   name = 'Listener'; look: Look = { h: 0, c: 0 };
   x = SPAWN.x; z = SPAWN.z; r = 0; a = 0; s = -1;
-  v = false; ear = true; calm = false; tag = Buffer.alloc(0); lastAct = 0; voiced = { n: 0, at: 0 };
+  v = false; ear = true; calm = false; tag = Buffer.alloc(0); lastAct = 0; honked = 0; voiced = { n: 0, at: 0 };
   room: Room | null = null; moved = false; alive = true;
   lastMove = Date.now(); tokens = 8; refill = Date.now();
   constructor(public ws: WebSocket) { this.tag = Buffer.from(this.id, 'hex'); }
@@ -115,7 +116,7 @@ class Person implements PlayerState {
   }
 }
 class Room {
-  people = new Set<Person>(); ref = new Referee(); ball: Extract<Action, { k: 'ball' }> | null = null; animalAt: Record<string, number> = {};
+  people = new Set<Person>(); ref = new Referee(); garage = new Garage(); ball: Extract<Action, { k: 'ball' }> | null = null; animalAt: Record<string, number> = {};
   constructor(public name: string) {}
   all(m: ServerMsg, except?: Person) {
     const raw = JSON.stringify(m);
@@ -140,7 +141,7 @@ function findRoom(asked: string): Room | null {
 }
 function leave(p: Person) {
   const { room } = p; if (!room) return;
-  p.room = null; room.people.delete(p); room.ref.forget(p.id); room.all({ t: 'out', id: p.id });
+  const car = room.garage.leave(p.id, Date.now()); p.room = null; room.people.delete(p); room.ref.forget(p.id); room.all({ t: 'out', id: p.id }); if (car) room.all({ t: 'act', id: '', a: { k: 'cars', list: [car] } });
   if (!room.people.size) rooms.delete(room.name);
 }
 const num = (v: unknown, lo: number, hi: number, dflt = 0) =>
@@ -159,10 +160,19 @@ function act(p: Person, room: Room, a: Action) {
   const now = Date.now(), near = (x: number, z: number, d: number) => Math.hypot(x - p.x, z - p.z) <= d;
   const find = (id: unknown) => [...room.people].find((q) => q.id === id && q !== p);
   switch (a?.k) {
+    case 'car': {
+      if (a.do !== 'drive' && a.do !== 'ride' && a.do !== 'out') return;
+      const c = room.garage.ask(p.id, a.do, Math.floor(num(a.i, 0, 99)), p.x, p.z, now); if (c) room.all({ t: 'act', id: p.id, a: { k: 'cars', list: [c] } }); return;
+    }
+    case 'honk': if (room.garage.of(p.id) && now - p.honked > 350) { p.honked = now; room.all({ t: 'act', id: p.id, a: { k: 'honk' } }, p); } return;
+    case 'bump': {
+      const q = find(a.to); if (!q || q.calm || p.calm || !room.garage.drives(p.id) || room.garage.of(q.id) || !near(q.x, q.z, 6) || !room.ref.flatten(q.id, now)) return;
+      return room.all({ t: 'act', id: p.id, a: { k: 'bump', to: q.id, dx: num(a.dx, -1, 1), dz: num(a.dz, -1, 1) } });
+    }
     case 'jump': { const n = a.n === 2 ? 2 : 1; if (room.ref.jump(p.id, n, now)) room.all({ t: 'act', id: p.id, a: { k: 'jump', n } }, p); return; }
     case 'punch': {
       if (!room.ref.swing(p.id, now)) return;
-      let dx = num(a.dx, -1, 1), dz = num(a.dz, -1, 1); const q = p.calm ? undefined : find(a.to);
+      let dx = num(a.dx, -1, 1), dz = num(a.dz, -1, 1); if (room.garage.of(p.id)) return; const t = find(a.to), q = p.calm || !t || room.garage.of(t.id) ? undefined : t;
       if (!q || !near(q.x, q.z, REACH + 1.3)) return room.all({ t: 'act', id: p.id, a: { k: 'punch', to: null, dx, dz } }, p);
       if (q.calm) { p.send({ t: 'act', id: p.id, a: { k: 'punch', to: q.id, dx, dz, calm: true } }); return room.all({ t: 'act', id: p.id, a: { k: 'punch', to: null, dx, dz } }, p); }
       const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 0.1) { dx = round((q.x - p.x) / d); dz = round((q.z - p.z) / d); }
@@ -201,7 +211,7 @@ function handle(p: Person, m: ClientMsg) {
     const room = findRoom(cleanRoom(m.room) || PUBLIC_ROOM);
     if (!room) return p.send({ t: 'full', room: String(m.room) });
     p.room = room;
-    p.send({ t: 'hi', id: p.id, now: Date.now(), room: room.name, players: [...room.people].map((q) => q.state()), voice: VOICE, ball: room.ball });
+    p.send({ t: 'hi', id: p.id, now: Date.now(), room: room.name, players: [...room.people].map((q) => q.state()), voice: VOICE, ball: room.ball, cars: room.garage.cars });
     room.people.add(p); room.all({ t: 'in', p: p.state() }, p);
     return;
   }
@@ -215,9 +225,12 @@ function handle(p: Person, m: ClientMsg) {
       const now = Date.now(), dt = Math.min(8, (now - p.lastMove) / 1000);
       const x = num(m.x, -WORLD.x, WORLD.x, p.x), z = num(m.z, -WORLD.z, WORLD.z, p.z);
       // Generous for lag, too short for teleporting across town.
-      if (Math.hypot(x - p.x, z - p.z) > RUN_SPEED * 1.4 * dt + 5) return;
-      p.x = round(x); p.z = round(z); p.r = round(num(m.r, -7, 7)); p.a = Math.floor(num(m.a, 0, 7));
-      p.s = Math.floor(num(m.s, -1, STATIONS.length - 1, -1)); p.lastMove = now; p.moved = true;
+      const car = room.garage.of(p.id), drives = car?.by === p.id; p.s = Math.floor(num(m.s, -1, STATIONS.length - 1, -1)); p.a = Math.floor(num(m.a, 0, 9)); p.moved = true;
+      if (car && !drives) { p.r = car.r; p.lastMove = now; return; }                       // passengers go where the car goes
+      if (Math.hypot(x - p.x, z - p.z) > (drives ? CAR_TOP : RUN_SPEED) * 1.4 * dt + 5) return;
+      p.x = round(x); p.z = round(z); p.r = round(num(m.r, -7, 7));
+      if (drives) { room.garage.move(p.id, p.x, p.z, p.r); for (const q of room.people) if (car!.with.includes(q.id)) { q.x = p.x; q.z = p.z; } }
+      p.lastMove = now;
       return;
     }
     case 'look':
@@ -271,6 +284,7 @@ setInterval(() => {
   }
 }, 1000 / 12);
 setInterval(() => {
+  for (const room of rooms.values()) { const list = room.garage.tidy(Date.now(), (x, z) => [...room.people].some((p) => Math.hypot(p.x - x, p.z - z) < 16)); if (list.length) room.all({ t: 'act', id: '', a: { k: 'cars', list } }); }
   for (const p of everyone) {
     if (!p.alive) { p.ws.terminate(); continue; }
     p.alive = false; p.ws.ping();

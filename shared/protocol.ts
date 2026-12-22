@@ -1,5 +1,6 @@
 import type { Look } from './world.ts';
 import type { Action } from './play.ts';
+import type { CarState } from './cars.ts';
 
 export interface PlayerState { id: string; name: string; look: Look; x: number; z: number; r: number; a: number; s: number; v?: boolean }
 export interface Note { id: string; s: string; name: string; c: number; m: string; ts: number }
@@ -23,7 +24,7 @@ export type ClientMsg =
 export const VOICE_FRAME = 324, VOICE_ID = 5;
 
 export type ServerMsg =
-  | { t: 'hi'; id: string; now: number; room: string; players: PlayerState[]; voice: boolean; ball: Extract<Action, { k: 'ball' }> | null }
+  | { t: 'hi'; id: string; now: number; room: string; players: PlayerState[]; voice: boolean; ball: Extract<Action, { k: 'ball' }> | null; cars: CarState[] }
   | { t: 'full'; room: string }
   | { t: 'in'; p: PlayerState }
   | { t: 'out'; id: string }

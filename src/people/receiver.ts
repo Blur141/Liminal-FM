@@ -129,12 +129,13 @@ export class Receiver {
   /** `beat` is 0..1 from whatever is playing where this one stands. */
   update(dt: number, speed: number, beat: number) {
     const { body, neck, arms, legs, act } = this, moving = act === Act.Walk || act === Act.Run, run = act === Act.Run, down = act === Act.Down;
-    this.phase += dt * (moving ? Math.max(5, speed * 1.62) : act >= Act.Dance1 ? 5.5 : 1.7); const p = this.phase, ease = Math.min(1, dt * 12);
+    this.phase += dt * (moving ? Math.max(5, speed * 1.62) : act >= Act.Dance1 && act <= Act.Dance3 ? 5.5 : 1.7); const p = this.phase, ease = Math.min(1, dt * 12);
     const to = (o: THREE.Object3D, x: number, z = 0, y = 0) => { o.rotation.x += (x - o.rotation.x) * ease; o.rotation.z += (z - o.rotation.z) * ease; o.rotation.y += (y - o.rotation.y) * ease; };
     let by = 0, lean = 0, tw = 0, hx = 0, hz = 0, al = 0, ar = 0, az = 0.12, az2 = 0.12, ll = 0, lr = 0, side = 0;
-    this.sitting += ((act === Act.Sit ? 1 : 0) - this.sitting) * Math.min(1, dt * 9);
+    this.sitting += ((act === Act.Sit || act >= Act.Drive ? 1 : 0) - this.sitting) * Math.min(1, dt * 9);
     if (moving) { const s = Math.sin(p), k = run ? 0.95 : 0.65; ll = s * k; lr = -s * k; al = -s * k * 0.9; ar = s * k * 0.9; by = Math.abs(Math.cos(p)) * (run ? 0.13 : 0.07); lean = run ? 0.2 : 0.07; hz = Math.sin(p) * 0.045; }
-    else if (act === Act.Sit) { ll = lr = -1.5; al = ar = -0.45; hz = Math.sin(p * 0.5) * 0.06; hx = Math.sin(p) * 0.03; }
+    else if (act === Act.Drive) { ll = lr = -1.5; al = ar = -1.2; az = az2 = -0.12; hz = Math.sin(p * 0.6) * 0.05; hx = beat * 0.1; }
+    else if (act === Act.Sit || act === Act.Ride) { ll = lr = -1.5; al = ar = -0.45; hz = Math.sin(p * 0.5) * 0.06; hx = Math.sin(p) * 0.03; }
     else if (act === Act.Dance1) { const s = Math.sin(p); by = Math.abs(s) * 0.16; al = -1.6 + s * 0.6; ar = -1.6 - s * 0.6; az = az2 = 0.5; ll = Math.max(0, s) * -0.5; lr = Math.max(0, -s) * -0.5; tw = s * 0.25; hz = s * 0.16; }
     else if (act === Act.Dance2) { const s = Math.sin(p * 0.9); side = s * 0.22; az = s > 0 ? 2.5 : 0.5; az2 = s > 0 ? 0.5 : 2.5; hz = -s * 0.2; tw = s * 0.5; by = Math.abs(Math.cos(p * 0.9)) * 0.08; ll = s * 0.25; lr = -s * 0.25; }
     else if (act === Act.Dance3) { const s = Math.sin(p * 1.1); tw = p * 0.55; by = Math.abs(s) * 0.22; az = az2 = 1.5 + s * 0.4; hx = s * 0.12; ll = s * 0.5; lr = -s * 0.5; }

@@ -116,15 +116,6 @@ export class City {
     this.s.tube('#39433f', x, 0, z, 0.05, y - 0.08, 1, 6).tube(c, x, y - 0.1, z, 0.27, 0.12, 1, 14).tube('#39433f', x, 0, z, 0.2, 0.05, 0.6, 10);
     this.sit(x, z, r, y);
   }
-  private car(x: number, z: number, r: number, c: string) {
-    const y = groundY(x, z), s = this.s.at(x, y, z, r);
-    s.round(c, 0, 0.28, 0, 1.7, 0.62, 3.7, 0.2).round(c, 0, 0.8, -0.15, 1.45, 0.62, 1.9, 0.22).box('#23302f', 0, 0.93, -0.15, 1.49, 0.34, 1.5).box('#23302f', 0, 0.93, -0.15, 1.2, 0.34, 1.96);
-    for (const a of [-1, 1]) for (const b of [-1.15, 1.15]) s.tube('#1d2221', a * 0.74, 0.3, b, 0.33, 0.24, 1, 14, { rz: Math.PI / 2 });
-    s.box('#c9cfca', 0, 0.36, 1.84, 1.2, 0.12, 0.06).at();
-    this.win.at(x, y, z, r).box('#fff1c4', -0.55, 0.56, 1.8, 0.26, 0.14, 0.1).box('#fff1c4', 0.55, 0.56, 1.8, 0.26, 0.14, 0.1).box('#ff4a3a', -0.6, 0.58, -1.82, 0.26, 0.12, 0.06).box('#ff4a3a', 0.6, 0.58, -1.82, 0.26, 0.12, 0.06).at();
-    const side = Math.abs(Math.sin(r)) > 0.5; this.solids.rect(x, z, side ? 3.7 : 1.7, side ? 1.7 : 3.7);
-  }
-
   /** A block of flats. Its own mesh, so it can step aside when you walk behind it. */
   private flats(x: number, z: number, w: number, d: number, h: number, c: string, o: { trim?: string; lit?: number; tank?: boolean; shop?: string } = {}) {
     const b = new Batch(), lit = new Batch(), r = this.rand, trim = o.trim ?? '#e9dfcf';
@@ -456,7 +447,7 @@ export class City {
     neon.box('#ff5a4d', px1 - 0.2, 0.75, pz0 + 0.15, 0.22, 0.22, 0.22);
     s.round('#39433f', -49.2, 0.02, 34, 1.0, 0.55, 0.7, 0.08).round('#b07a4b', -54.6, 0.02, 34.1, 0.8, 0.48, 0.8, 0.08); this.sit(-49.2, 34.05, 0, 0.55); this.sit(-54.6, 34.1, 0, 0.5);
     this.lamp(-44.8, 32.4, '#ffb199', 3.6); this.lamp(-37, 27); this.board('pirate', -47.2, 34);
-    win.box('#ffd48a', -31, 2.2, 22.4, 0.5, 0.18, 0.1); this.car(-36, 33.5, 0.0, '#6f7b77');
+    win.box('#ffd48a', -31, 2.2, 22.4, 0.5, 0.18, 0.1);
   }
 
   // ── 104.2 Vaporwave Mall ────────────────────────────────────────────────
@@ -528,7 +519,7 @@ export class City {
   // ── Streets ─────────────────────────────────────────────────────────────
   private streets() {
     for (const [x, z] of [[-52, -20], [-36, -12], [-18, -20], [2, -12.2], [36, -12], [52, -12.2], [-52, 10.2], [-30, 10], [31, 18], [52, 18.4], [-20.2, 24], [20.3, 36], [-28, -32], [28, -33]]) this.lamp(x, z);
-    this.car(-10, -18, Math.PI / 2, '#d59a35'); this.car(12, 12.2, -Math.PI / 2, '#3f8f8a'); this.car(-26, 26, 0, '#b5452f'); this.car(26, -26, Math.PI, '#e9e4d8'); this.car(38, -14.1, Math.PI / 2, '#5a6f9a');
+   
     const s = this.s;
     for (const [x, z] of [[-20, -11.6], [28.4, 9.6], [-28.4, 18.6]]) { s.tube('#d8452e', x, 0, z, 0.2, 0.7, 0.9, 10).ball('#d8452e', x, 0.72, z, 0.2, 0.17).tube('#d8452e', x, 0.4, z, 0.1, 0.55, 1, 8, { rz: Math.PI / 2 }); this.solids.round(x, z, 0.25); }
   }

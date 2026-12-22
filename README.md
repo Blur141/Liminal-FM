@@ -10,6 +10,7 @@ A small city you tune by walking through it. Eight stations broadcast around one
 - **Live multiplayer**: movement, chat, reactions, notes pinned at stations, private rooms by link.
 - **Voice that fades with distance**: turn your mic on and people nearby hear you. The music dips while someone talks.
 - **Horseplay**: jump, flip, high five, and punch. Three punches in four seconds is a knockdown; jumping dodges. Anyone can opt out in Settings.
+- **Convertibles**: seven parked around the island. Drive one, take up to three friends, drift, honk, hop, and play car football. The car radio always holds the nearest station. An empty car finds its own way home after a few minutes.
 - **Static the cat and Woofer the dog**: pet one and it follows you. Kick one and it comes back for you (jump!).
 - **A football and a trampoline** in the plaza.
 - **One shared clock**: a city day lasts 40 minutes, and everyone sees the same hour and weather. The Midnight Hour is only on air from 22:00 to 05:00 city time.
@@ -62,7 +63,7 @@ Internet calling is regulated in some countries. In the UAE it is allowed only t
 
 ## Controls
 
-W A S D or click to walk, Shift to run, Space to jump (twice for a flip), Q to punch or kick, E to sit / read notes / pet / high five, V for the mic, F to dance, 1–6 to react, Enter to chat, M for the map, scroll to zoom. On a phone: drag to walk, tap to go somewhere, pinch to zoom.
+W A S D or click to walk, Shift to run, Space to jump (twice for a flip), Q to punch or kick, E to sit / read notes / pet / high five / get in or out of a car, V for the mic, F to dance, 1–6 to react, Enter to chat, M for the map, scroll to zoom. In a car: W and S to go and brake, A and D to steer, Q to honk, Space to hop. On a phone: drag to walk, tap to go somewhere, pinch to zoom.
 
 ## Where things live
 
@@ -70,11 +71,13 @@ W A S D or click to walk, Shift to run, Space to jump (twice for a flip), Q to p
 shared/stations.ts     the eight stations: change one here and the dial, map and city follow
 shared/world.ts        clock, weather, signal strength
 shared/play.ts         punching, dodging and earshot rules
+shared/cars.ts         where cars park and who sits where
 shared/protocol.ts     messages between browser and server
 server/index.ts        web server, rooms, notes, now-playing
 src/world/city.ts      every building, by district
 src/people/receiver.ts the characters
 src/world/pets.ts      the cat and the dog
+src/world/vehicle.ts   the cars and how they drive
 src/audio/voice.ts     proximity voice
 src/audio/radio.ts     streams, static, mixing
 src/audio/band.ts      the house band

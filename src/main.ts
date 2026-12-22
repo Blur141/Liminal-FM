@@ -152,7 +152,7 @@ const RENDER: Record<Panel, (b: El) => void> = {
   settings(b) {
     const sw = (label: string, on: boolean, f: (v: boolean) => void) => h('div', { className: 'set' }, h('span', {}, label), h('button', { className: 'sw', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': label, onclick: (e: Event) => { const t = e.currentTarget as El, v = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', String(v)); f(v); } }));
     b.append(h('div', { className: 'set' }, h('span', {}, 'Volume'), h('input', { type: 'range', min: '0', max: '1', step: '0.01', value: String(radio.volume), 'aria-label': 'Volume', oninput: (e: Event) => volume(+(e.target as HTMLInputElement).value) })), sw('Static between stations', radio.hiss, (v) => { radio.hiss = v; store.set('hiss', v); }), sw('Hear other people’s voices', voice.hearing, (v) => { voice.hearing = v; store.set('ear', v); net?.prefs({ ear: v, calm }); }), h('div', { className: 'set' }, h('span', {}, 'Voice volume'), h('input', { type: 'range', min: '0', max: '1.6', step: '0.01', value: String(voice.volume), 'aria-label': 'Voice volume', oninput: (e: Event) => { voice.volume = +(e.target as HTMLInputElement).value; store.set('vvol', voice.volume); } })), sw('No punching, given or taken', calm, (v) => { calm = v; store.set('calm', v); net?.prefs({ ear: voice.hearing, calm: v }); }), sw('Pixel view', game.pixel, (v) => { game.pixel = v; store.set('pixel', v); game.resize(); }), h('div', { className: 'set' }, h('span', {}, 'Name, head and coat'), h('button', { className: 'btn', type: 'button', onclick: () => panel('look') }, 'Change')));
-    if (!touch) b.append(h('div', { className: 'keys' }, ...([['WASD', 'Walk, or click the ground'], ['Shift', 'Run'], ['Space', 'Jump (twice for a flip)'], ['Q', 'Punch, or kick the ball and animals'], ['E', 'Sit, read notes, pet, high five'], ['V', 'Mic on or off'], ['F', 'Dance (press again for more)'], ['1–6', 'React'], ['Enter', 'Chat'], ['M', 'Map'], ['Scroll', 'Zoom']] as const).flatMap(([k, t]) => [h('span', {}, h('kbd', {}, k)), h('span', {}, t)])));
+    if (!touch) b.append(h('div', { className: 'keys' }, ...([['WASD', 'Walk, or click the ground'], ['Shift', 'Run'], ['Space', 'Jump (twice for a flip)'], ['Q', 'Punch, or kick the ball and animals'], ['E', 'Sit, read notes, pet, high five, get in or out of a car'], ['V', 'Mic on or off'], ['F', 'Dance (press again for more)'], ['1–6', 'React'], ['Enter', 'Chat'], ['M', 'Map'], ['Scroll', 'Zoom']] as const).flatMap(([k, t]) => [h('span', {}, h('kbd', {}, k)), h('span', {}, t)])));
     b.append(h('p', { style: 'margin:16px 0 0' }, 'Music is broadcast by ', h('a', { href: 'https://somafm.com/', target: '_blank', rel: 'noopener' }, 'SomaFM'), ', which runs on listener donations. If a station stays with you, ', h('a', { href: 'https://somafm.com/support/', target: '_blank', rel: 'noopener' }, 'support them'), '.'));
   },
   notes(b) {
@@ -174,7 +174,7 @@ function people() { clearTimeout(peopleSoon); peopleSoon = window.setTimeout(() 
 // ── Map ─────────────────────────────────────────────────────────────────────
 const mapc = $<HTMLCanvasElement>('mapc'); $('map').querySelector('.x')!.innerHTML = ICON.x;
 function map(on: boolean = !!$('map').hidden) { $('map').hidden = !on; busy(); if (on) { panel(null); drawMap(mapc, game, heard); } }
-$('map').addEventListener('click', (e) => { if (e.target !== mapc) return map(false); const p = mapToWorld(mapc, e.clientX, e.clientY); if (game.walkTo(p.x, p.z, true)) map(false); });
+$('map').addEventListener('click', (e) => { if (e.target !== mapc) return map(false); const p = mapToWorld(mapc, e.clientX, e.clientY); if (game.car) { map(false); hint('Get out of the car first, then I can walk you there.'); } else if (game.walkTo(p.x, p.z, true)) map(false); });
 
 // ── Doing things ────────────────────────────────────────────────────────────
 const act = (id: string) => document.getElementById('act-' + id);
@@ -190,11 +190,16 @@ const react = (e: Emote) => { game.emote(null, e, EMOTE_ART[e]); net?.emote(e); 
 $('emotes').append(...EMOTES.map((e, i) => h('button', { type: 'button', 'aria-label': e, title: `${e} (${i + 1})`, svg: EMOTE_ART[e], onclick: () => react(e) })));
 function interact(p: Prompt = game.prompt) {
   if (!p) return; if (p.kind === 'sit') game.sit(); else if (p.kind === 'stand') game.stand(); else if (p.kind === 'five') net?.act({ k: 'five', to: p.id });
+  else if (p.kind === 'car') net?.act({ k: 'car', do: p.do, i: p.i }); else if (p.kind === 'out') net?.act({ k: 'car', do: 'out', i: 0 });
   else if (p.kind === 'pet') { game.pet(p.who); if (!store.get(p.who, false)) { store.set(p.who, true); system(p.who === 'cat' ? 'The cat is called Static.' : 'The dog is called Woofer.'); } }
   else { board = stationById(p.board.station); notes = []; const b = board; panel('notes'); board = b; if (b) net?.askNotes(b.id); }
 }
 $('prompt').addEventListener('click', (e) => { interact(); (e.currentTarget as El).blur(); });
 $('prompt2').addEventListener('click', (e) => { game.swing(); (e.currentTarget as El).blur(); });
+game.onCar = (how) => {
+  if (how === 'drive') hint(touch ? 'Drag to steer, or tap where to drive. The fist honks, the arrow hops.' : 'W and S to go and brake, A and D to steer. Q honks, Space hops, E gets you out.');
+  else if (how === 'ride') hint(`You're riding along. ${touch ? 'Tap Get out' : 'Press E'} to hop out.`); else $('hint').hidden = true;
+};
 game.onStep = () => radio.blip('step');
 addEventListener('keydown', (e) => {
   if (!game.playing || e.metaKey || e.ctrlKey || e.altKey) return; const typing = /^(INPUT|TEXTAREA)$/.test((e.target as El).tagName) && (e.target as HTMLInputElement).type !== 'range';
@@ -205,7 +210,7 @@ addEventListener('keydown', (e) => {
 // ── Tuner ───────────────────────────────────────────────────────────────────
 const LO = 87, HI = 108.6, at = (f: number) => ((f - LO) / (HI - LO)) * 100, band = $('band'), stn = new Map<string, El>();
 for (let f = 88; f <= 108; f += 4) band.append(h('span', { className: 'mhz', style: `left:${at(f)}%` }, String(f)));
-for (const s of STATIONS) { const b = h('button', { className: 'stn', type: 'button', style: `left:${at(s.freq)}%;--c:${s.color}`, title: `Walk to ${s.name}`, onclick: (e: Event) => { game.walkTo(s.x + (s.id === 'mall' ? -3 : 0), s.z + 1.5, true); (e.currentTarget as El).blur(); } }, s.name.replace(/^The /, ''), h('sup')); stn.set(s.id, b); band.append(b); }
+for (const s of STATIONS) { const b = h('button', { className: 'stn', type: 'button', style: `left:${at(s.freq)}%;--c:${s.color}`, title: `Walk to ${s.name}`, onclick: (e: Event) => { if (game.car) { hint('Get out of the car first, then I can walk you there.'); return; } game.walkTo(s.x + (s.id === 'mall' ? -3 : 0), s.z + 1.5, true); (e.currentTarget as El).blur(); } }, s.name.replace(/^The /, ''), h('sup')); stn.set(s.id, b); band.append(b); }
 let needle = 97, wide = true, scaleW = 1, bandW = 1, bandX = 0;
 const tunerSize = () => { wide = innerWidth > 900; scaleW = $('scale').clientWidth; bandW = band.offsetWidth; bandX = band.offsetLeft; if (wide) band.style.transform = ''; }; addEventListener('resize', tunerSize);
 function volume(v: number) { radio.volume = v; radio.muted = v === 0; store.set('vol', v || 0.5); $<HTMLInputElement>('volume').value = String(v); muteIcon(); }
@@ -234,10 +239,10 @@ function hud(dt: number) {
   if (s && lv > 0.55 && !heard.has(s.id)) { heard.add(s.id); store.set('heard', [...heard]); radio.blip('card'); $('hint').hidden = true; $('card').replaceChildren(qsl(s, h('em', {}, s.hidden ? 'You found it' : 'New postcard'))); setTimeout(() => $('card').replaceChildren(), 6600); if (open === 'cards') panel('cards'); }
   const m = Math.floor((game.hour % 1) * 60), w = { clear: game.hour >= 20.5 || game.hour < 5 ? 'clear night' : game.hour < 8 ? 'early light' : game.hour < 17 ? 'fair' : 'evening sun', drizzle: 'drizzle', rain: 'heavy rain', fog: 'fog' }[game.weather]; $('when').replaceChildren(h('b', {}, `${String(Math.floor(game.hour)).padStart(2, '0')}:${String(m).padStart(2, '0')}`), `  ${w}`);
   const p = game.prompt, q = calm && game.prompt2?.kind === 'punch' ? null : game.prompt2, pets = { cat: 'Static', dog: 'Woofer' };
-  const ask = !p ? '' : p.kind === 'pet' ? `Pet ${pets[p.who]}` : p.kind === 'five' ? `High five ${p.name}` : { board: 'Read the notes', sit: 'Sit down', stand: 'Get up' }[p.kind];
-  const ask2 = !q ? '' : q.kind === 'kick' ? `Kick ${pets[q.who]}` : q.kind === 'punch' ? `Punch ${q.name}` : 'Kick the ball';
+  const ask = !p ? '' : p.kind === 'pet' ? `Pet ${pets[p.who]}` : p.kind === 'five' ? `High five ${p.name}` : p.kind === 'car' ? (p.do === 'drive' ? 'Drive' : `Ride with ${p.name}`) : p.kind === 'out' ? 'Get out' : { board: 'Read the notes', sit: 'Sit down', stand: 'Get up' }[p.kind];
+  const ask2 = !q ? '' : q.kind === 'kick' ? `Kick ${pets[q.who]}` : q.kind === 'punch' ? `Punch ${q.name}` : q.kind === 'wheel' ? 'Take the wheel' : 'Kick the ball';
   if (promptKey !== `${ask}|${ask2}`) { promptKey = `${ask}|${ask2}`; for (const [id, k, t] of [['prompt', 'E', ask], ['prompt2', 'Q', ask2]]) { $(id).hidden = !t; $(id).replaceChildren(h('kbd', {}, k), t); } }
-  act('dance')?.setAttribute('aria-pressed', String(me.a >= Act.Dance1)); act('react')?.setAttribute('aria-expanded', String(!$('emotes').hidden)); if (!$('map').hidden) drawMap(mapc, game, heard);
+  act('dance')?.setAttribute('aria-pressed', String(me.a >= Act.Dance1 && me.a <= Act.Dance3)); act('react')?.setAttribute('aria-expanded', String(!$('emotes').hidden)); if (!$('map').hidden) drawMap(mapc, game, heard);
 }
 let last = performance.now();
 function loop() { requestAnimationFrame(loop); const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); last = n; game.frame(); if (game.playing) { hud(dt); net?.move(game.me); } }
