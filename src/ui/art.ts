@@ -1,0 +1,37 @@
+// Icons, emotes and the pictures on the QSL cards. All drawn here, no files.
+const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const ICON = {
+  people: line('<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.5-4 3-6 6.2-6s5.7 2 6.2 6M16 5.2a3.2 3.2 0 0 1 0 5.8M18.2 14.6c1.8.9 2.8 2.7 3 5.4"/>'),
+  invite: line('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>'),
+  map: line('<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'),
+  cards: line('<rect x="3" y="7.5" width="14" height="11.5" rx="1.8"/><path d="M7 7.5V6a1.8 1.8 0 0 1 1.8-1.8H19.2A1.8 1.8 0 0 1 21 6v8a1.8 1.8 0 0 1-1.8 1.8H17"/>'),
+  gear: line('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
+  chat: line('<path d="M4 5.5h16v10.5H11l-4.5 3.8V16H4z"/>'), dance: line('<circle cx="13.5" cy="4.5" r="1.9"/><path d="M5 7.5 9.5 10l4 .5 5-3.5M10 10.2l1.2 4.8-3.7 6M11.2 15l4.3 1.5L15 21"/>'),
+  smile: line('<circle cx="12" cy="12" r="8.8"/><path d="M8.2 14c1 1.7 2.3 2.5 3.8 2.5s2.8-.8 3.8-2.5M9 9.4v.2M15 9.4v.2"/>'),
+  loud: line('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'), quiet: line('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'),
+  mic: line('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'),
+  micoff: line('<path d="M9 6a3 3 0 0 1 6 0v5M14.8 14A3 3 0 0 1 9 11.5V9M5.5 11.5A6.5 6.5 0 0 0 16 16.5M18.5 11.5a6 6 0 0 1-.4 2.2M12 18v3M4 4l16 16"/>'),
+  fist: line('<path d="M7 11V7.5a1.8 1.8 0 0 1 3.6 0v-.7a1.8 1.8 0 0 1 3.6 0v.7a1.8 1.8 0 0 1 3.6 0V14a6 6 0 0 1-6 6H11a6 6 0 0 1-5-2.7L3.8 14a1.7 1.7 0 0 1 2.7-2L8.5 14H12"/>'),
+  jump: line('<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>'),
+  x: line('<path d="M5 5l14 14M19 5 5 19"/>'),
+};
+const big = (d: string) => `<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#16211f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`;
+export const EMOTE_ART: Record<string, string> = {
+  wave: big('<path fill="#ffd38c" d="M15 41c-5-4-8-10-10-14-.8-2 2-3.6 3.6-1.7L13 30 9.5 15.5c-.5-2.4 2.9-3.4 3.8-1L17 24 16 9.5c-.1-2.6 3.6-2.9 4-.3L22 23l2.5-12.5c.5-2.4 4-1.9 3.8.6L27.5 25l4.5-8c1.2-2 4.3-.6 3.5 1.6C33.5 25 34.5 36 28 41z"/><path fill="none" d="M37 7c2.5 1 4.5 3 5.5 5.5M35 12c1.5.6 2.6 1.7 3.2 3.2"/>'),
+  heart: big('<path fill="#ff5b3a" d="M24 41C10 32 5 25 5 17.5 5 11.5 9.5 8 14 8c4 0 7.5 2 10 6 2.5-4 6-6 10-6 4.5 0 9 3.5 9 9.5C43 25 38 32 24 41z"/><path stroke="#ffd0c4" fill="none" d="M11.5 17.5c0-2 1.2-3.5 3-3.8"/>'),
+  note: big('<path fill="none" d="M18 36V11l20-4v24"/><path fill="none" stroke-width="5" d="M18 14.5l20-4"/><ellipse cx="13" cy="37" rx="6" ry="4.8" fill="#6fe3cf"/><ellipse cx="33" cy="32" rx="6" ry="4.8" fill="#6fe3cf"/>'),
+  laugh: big('<circle cx="24" cy="24" r="19" fill="#ffd38c"/><path fill="none" d="M12 19c1.5-3 5.5-3 7 0M29 19c1.5-3 5.5-3 7 0"/><path fill="#7a2f22" d="M12.5 26h23c0 7-5 11-11.5 11s-11.5-4-11.5-11z"/>'),
+  wow: big('<circle cx="24" cy="24" r="19" fill="#9fdcf2"/><circle cx="17" cy="19" r="2.2" fill="#16211f"/><circle cx="31" cy="19" r="2.2" fill="#16211f"/><ellipse cx="24" cy="32" rx="4.5" ry="6" fill="#21404c"/>'),
+  zzz: big('<path fill="none" stroke="#fbf6e9" stroke-width="8" d="M7 27h13L7 42h13M23 14h10L23 26h10M36 5h7l-7 8.5h7"/><path fill="none" stroke-width="4" stroke="#7a5aa6" d="M7 27h13L7 42h13M23 14h10L23 26h10M36 5h7l-7 8.5h7"/>'),
+};
+const pic = (d: string) => `<svg viewBox="0 0 120 84" aria-hidden="true">${d}</svg>`, D = '#14201e', W = '#fbf6e9';
+export const CARD_ART: Record<string, string> = {
+  pirate: pic(`<path d="M14 58h84l-12 18H28z" fill="${D}"/><rect x="32" y="40" width="28" height="18" fill="${W}"/><path d="M30 40h32v-5H30z" fill="${D}"/><path d="M38 45h7v7h-7zM49 45h7v7h-7z" fill="#ff5a4d"/><path d="M74 58V8M64 20h20M67 30h14" stroke="${D}" stroke-width="3"/><path d="M76 8h24l-6 8 6 8H76z" fill="${W}"/><path d="M6 80q9-7 18 0t18 0 18 0 18 0 18 0 18 0" stroke="${W}" stroke-width="3.5" fill="none"/>`),
+  rain: pic(`<rect x="8" y="30" width="104" height="36" rx="9" fill="${W}"/><path d="M8 52h104v7H8z" fill="#2f7fa8"/><path d="M18 37h16v11H18zM40 37h16v11H40zM62 37h16v11H62zM84 37h20v11H84z" fill="${D}"/><circle cx="30" cy="68" r="6" fill="${D}"/><circle cx="90" cy="68" r="6" fill="${D}"/><path d="M16 5l-4 14M38 9l-4 14M60 3l-4 14M82 9l-4 14M106 4l-4 14" stroke="${D}" stroke-width="3" stroke-linecap="round"/>`),
+  cafe: pic(`<path d="M28 34h50v18c0 14-10 22-25 22S28 66 28 52z" fill="${W}"/><path d="M78 40h8c12 0 12 20-3 20h-7" stroke="${W}" stroke-width="6" fill="none"/><path d="M16 78h74" stroke="${D}" stroke-width="5" stroke-linecap="round"/><path d="M42 26c-6-8 6-10 0-20M56 26c-6-8 6-10 0-20M69 26c-5-8 5-10 0-18" stroke="${D}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M35 41v11c0 5 2 9 5 11" stroke="#ffb454" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+  lofi: pic(`<rect x="22" y="4" width="76" height="76" rx="8" fill="${W}"/><circle cx="60" cy="47" r="25" fill="${D}"/><circle cx="60" cy="47" r="18" fill="#9ddc7e"/><path d="M44 50c6-8 11 6 17-1s10 3 15-2c0 10-7 16-16 16s-14-5-16-13z" fill="#e8553a"/><circle cx="33" cy="14" r="4" fill="#e8553a"/><path d="M44 14h22" stroke="${D}" stroke-width="4"/>`),
+  neon: pic(`<path d="M36 6h42l5 30-8 8v36H39V44l-8-8z" fill="${D}"/><path d="M43 14h28v20H43z" fill="${W}"/><path d="M49 21h5v5h-5zM60 21h5v5h-5zM49 29h16" stroke="#ff6fb8" stroke-width="2.5" fill="none"/><path d="M57 50v-9" stroke="${W}" stroke-width="4"/><circle cx="57" cy="40" r="4.5" fill="#ff6fb8"/><circle cx="66" cy="48" r="3" fill="${W}"/><path d="M10 70l6-14 6 14-6 8zM98 26l5-12 5 12-5 7z" fill="${W}"/>`),
+  desert: pic(`<circle cx="96" cy="20" r="12" fill="${W}"/><path d="M0 76q30-18 60-8t60-4v20H0z" fill="${D}"/><path d="M52 66l8-20 8 20z" fill="${W}"/><path d="M28 14c-6 26 18 46 46 34z" fill="${W}"/><path d="M50 33 70 12" stroke="${D}" stroke-width="3.5"/><circle cx="71" cy="11" r="5" fill="#d8452e"/><path d="M14 72V46M14 60c-8 0-8-4-8-10" stroke="#3f8f6b" stroke-width="6" stroke-linecap="round" fill="none"/>`),
+  mall: pic(`<path d="M12 80 72 20h20v12H78L30 80z" fill="${D}"/><path d="M22 72h9v-9h9v-9h9v-9h9v-9h9v-9h9" stroke="${W}" stroke-width="3" fill="none"/><path d="M100 80c2-18-2-28-6-34" stroke="${D}" stroke-width="5" fill="none"/><path d="M94 46c-12-8-20-2-22 4 8-2 14-2 22-4zm0 0c8-12 18-8 22-2-8-1-14 0-22 2zm0 0c-4-14 4-20 10-20-2 8-4 14-10 20zm0 0c10 0 16 8 14 16-6-6-10-10-14-16z" fill="${W}"/><circle cx="26" cy="24" r="16" fill="#ff86c0"/><path d="M9 22h34M10 28h32M14 34h24" stroke="#6fe3cf" stroke-width="2.5"/>`),
+  midnight: pic(`<path d="M8 80V26h14v54zM98 80V34h14v46z" fill="${W}"/><path d="M15 26a45 45 0 0 1 66-18l-6 12a31 31 0 0 0-47 12z" fill="${W}"/><circle cx="60" cy="42" r="17" fill="#fdf1c8"/><circle cx="67" cy="37" r="15" fill="#a79bff"/><path d="M28 80h64" stroke="${D}" stroke-width="8"/><path d="M60 76V58" stroke="${D}" stroke-width="3"/><ellipse cx="60" cy="55" rx="4.5" ry="6" fill="${D}"/><circle cx="34" cy="54" r="3" fill="${W}"/><circle cx="87" cy="22" r="3" fill="${W}"/>`),
+};

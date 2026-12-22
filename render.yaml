@@ -1,0 +1,13 @@
+# Render blueprint: New > Blueprint > pick this repo > Apply.
+services:
+  - type: web
+    name: liminal-fm
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # On a paid plan, add a disk and set DATA_DIR to its path to keep notes between deploys.

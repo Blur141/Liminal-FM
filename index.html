@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liminal FM</title>
+<meta name="claude:search" content="Liminal FM is a small multiplayer 3D city you tune like a radio. You pick a character with a radio for a head, walk between eight stations, and each one fades in through static as you get close. People can talk to whoever stands close, chat, dance, jump, trade cartoon punches, pet or boot the cat and dog, kick a ball, pin notes and collect postcards. Isometric low-poly look with day, night and rain. A walkable internet radio, virtual hangout or cozy online world.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A small city you tune by walking through it. Real radio, real people.">
+<meta name="theme-color" content="#0d1a18">
+<meta property="og:title" content="Liminal FM">
+<meta property="og:description" content="A small city you tune by walking through it. Come and listen with me.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1a18'/%3E%3Cpath d='M6 12v8M11 9v14M16 12v8M26 12v8' stroke='%23cfe8d9' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21 5v22' stroke='%23ff5b3a' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/ui/style.css">
+</head>
+<body class="title">
+<canvas id="world" aria-label="The city. Click or tap the ground to walk."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="stick" hidden><i></i></div>
+
+<main id="start">
+  <h1 class="mark">Liminal<i></i>FM</h1>
+  <p class="lede">A small city you tune by walking through it. Get close to a station and it fades in. Walk off and you're back in the static.</p>
+  <p id="room-note" hidden></p>
+  <form id="enter" autocomplete="off">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="18" placeholder="Listener" spellcheck="false" enterkeyhint="go">
+    <fieldset><legend>Your head</legend><div id="heads"></div></fieldset>
+    <fieldset><legend>Your coat</legend><div id="coats"></div></fieldset>
+    <button class="go" type="submit">Step outside</button>
+  </form>
+  <p id="here" class="quiet"></p>
+</main>
+
+<div id="hud" hidden>
+  <header>
+    <div class="corner"><b class="mark small">Liminal<i></i>FM</b><span id="when"></span></div>
+    <nav id="nav"></nav>
+  </header>
+  <div id="banner" role="status" hidden></div>
+  <div id="card" aria-live="polite"></div>
+  <section id="talk" aria-label="Chat"><ol id="log"></ol>
+    <form id="say" hidden><input id="line" maxlength="160" aria-label="Message" placeholder="Say something" autocomplete="off" enterkeyhint="send"><button type="submit">Send</button></form>
+  </section>
+  <div id="mid"><p id="hint" hidden></p><div id="asks"><button id="prompt" type="button" hidden></button><button id="prompt2" type="button" hidden></button></div></div>
+  <div id="emotes" hidden></div>
+  <section id="tuner" aria-label="Tuner">
+    <div id="scale"><div id="band"></div><div id="needle"></div></div>
+    <div id="read">
+      <output id="freq">--.-</output>
+      <div id="on"><strong id="st"></strong><span id="trk"></span></div>
+      <div id="vol"><button id="mute" type="button"></button><input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Volume"></div>
+      <div id="acts"></div>
+    </div>
+  </section>
+  <aside id="panel" hidden></aside>
+  <div id="map" hidden><div class="sheet"><canvas id="mapc" aria-label="Map of the city. Click to walk there."></canvas><button class="x" type="button" aria-label="Close map"></button></div></div>
+</div>
+<noscript>Liminal FM needs JavaScript.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

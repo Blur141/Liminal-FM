@@ -1,0 +1,31 @@
+{
+  "name": "liminal-fm",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A small city you tune by walking through it. Real internet radio, real people.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/build-server.mjs",
+    "start": "node dist/server.mjs",
+    "test": "node scripts/test-server.mjs",
+    "build:preview": "BASE=./ OUT=dist/preview VITE_PREVIEW=1 vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/michroma": "^5.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
